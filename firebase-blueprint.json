@@ -1,0 +1,39 @@
+{
+  "entities": {
+    "Task": {
+      "title": "Task",
+      "description": "To-do list task with dynamic alarms",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "The unique task identifier" },
+        "title": { "type": "string", "description": "Task title (required)" },
+        "description": { "type": "string", "description": "Extended task notes" },
+        "date": { "type": "string", "description": "Completion target date (YYYY-MM-DD)" },
+        "time": { "type": "string", "description": "Alarm time format (HH:MM)" },
+        "priority": { "type": "string", "enum": ["Low", "Medium", "High"], "description": "Urgency priority tier" },
+        "completed": { "type": "boolean", "description": "Checkbox state of task completion" },
+        "isTriggered": { "type": "boolean", "description": "Whether the client-side alarm triggered" },
+        "alarmSnoozed": { "type": "boolean", "description": "Whether the alarm was muted temporarily" },
+        "ownerId": { "type": "string", "description": "The Firebase Auth UID of the owner" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server boundary creation timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server boundary modification timestamp" }
+      },
+      "required": [
+        "title",
+        "date",
+        "time",
+        "priority",
+        "completed",
+        "ownerId",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/tasks/{taskId}": {
+      "schema": "Task",
+      "description": "A centralized collection of to-do task templates with alarm controls owned by authenticated end-users"
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "To Do List Reminder",
+  "description": "A modern To-Do List Reminder app with task creation, alarms, audio notifications, progress tracking, search, and a beautiful light/dark mode UI with glassmorphism.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

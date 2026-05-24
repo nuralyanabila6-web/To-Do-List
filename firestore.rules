@@ -1,0 +1,76 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Global Safety Net (Adversaries are denied by default)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 1. Primitive Validation Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // 2. Strict Entity Blueprint checking key size, field values, and types
+    function isValidTask(data) {
+      return data.keys().hasAll(['title', 'date', 'time', 'priority', 'completed', 'ownerId', 'createdAt', 'updatedAt'])
+        && data.keys().size() >= 8
+        && data.keys().size() <= 10
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 200
+        && data.description is string && data.description.size() <= 1000
+        && data.date is string && data.date.size() == 10
+        && data.time is string && data.time.size() == 5
+        && data.priority is string && (data.priority == 'Low' || data.priority == 'Medium' || data.priority == 'High')
+        && data.completed is bool
+        && data.ownerId is string && data.ownerId == request.auth.uid
+        && (!data.keys().hasAny(['isTriggered']) || data.isTriggered is bool)
+        && (!data.keys().hasAny(['alarmSnoozed']) || data.alarmSnoozed is bool);
+    }
+
+    // 3. Centralized Tasks collection endpoint
+    match /tasks/{taskId} {
+      // Allow general read/list querying ONLY if task belongs to authorized current user
+      allow read: if isSignedIn() && existing().ownerId == request.auth.uid;
+      
+      // Allow deletions only if it is the owner
+      allow delete: if isSignedIn() && existing().ownerId == request.auth.uid;
+
+      // Creation checks
+      allow create: if isSignedIn()
+        && request.auth.token.email_verified == true
+        && isValidId(taskId)
+        && isValidTask(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      // Update checks ensuring fields are validated and immutability is respected
+      allow update: if isSignedIn()
+        && request.auth.token.email_verified == true
+        && isValidId(taskId)
+        && isValidTask(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'description', 'date', 'time', 'priority', 'completed', 
+            'isTriggered', 'alarmSnoozed', 'updatedAt'
+          ])
+        );
+    }
+  }
+}
